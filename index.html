@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Krypton Bohr Model</title>
+<meta name="claude:search" content="An interactive 3D Bohr model of the krypton atom. Drag to rotate, pinch or scroll to zoom, and toggle labels, auto-rotation and electron speed. Shows a nucleus of 36 protons and 48 neutrons with electrons orbiting in shells of 2, 8, 18 and 8 on a dark blue background. Also known as an atom model or electron shell diagram.">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<style>
+  :root{
+    --bg:#0c1220; --ink:#e8eefc; --dim:#8b98b8; --line:#26324f;
+    --k:#ffb454; --l:#6fe3c1; --m:#7aa8ff; --n:#e58cff;
+    --proton:#ff5d5d; --neutron:#9aa7c7;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Avenir Next","Trebuchet MS",system-ui,sans-serif;overflow:hidden;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+  canvas:active{cursor:grabbing}
+  .title{position:fixed;left:max(20px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));pointer-events:none}
+  .title h1{margin:0;font-size:clamp(28px,5vw,44px);font-weight:600;letter-spacing:.01em}
+  .title p{margin:4px 0 0;color:var(--dim);font-size:clamp(13px,1.8vw,16px)}
+  .legend{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));
+    background:rgba(18,26,46,.8);border:1px solid var(--line);border-radius:14px;padding:12px 14px;
+    font-size:14px;line-height:1.7;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .legend div{display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+  .legend b{margin-left:auto;padding-left:14px;font-variant-numeric:tabular-nums}
+  .legend hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+  .bar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));
+    display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;
+    background:rgba(18,26,46,.85);border:1px solid var(--line);border-radius:999px;padding:8px 12px;
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);max-width:calc(100vw - 24px)}
+  button{font:inherit;font-size:14px;color:var(--ink);background:#1a2644;border:1px solid var(--line);
+    border-radius:999px;padding:9px 16px;min-height:40px;cursor:pointer}
+  button[aria-pressed="true"]{background:#2d4a8a;border-color:#4d78d6}
+  button:focus-visible,input:focus-visible{outline:2px solid #7aa8ff;outline-offset:2px}
+  label{font-size:13px;color:var(--dim);display:flex;align-items:center;gap:8px}
+  input[type=range]{width:110px;accent-color:#7aa8ff}
+  .hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 66px);
+    color:var(--dim);font-size:13px;pointer-events:none;text-align:center;padding:0 12px}
+  @media (max-width:640px){.legend{top:auto;bottom:150px;right:12px;font-size:12px;padding:8px 10px}.hint{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Interactive 3D Bohr model of krypton"></canvas>
+
+<div class="title">
+  <h1>Krypton</h1>
+  <p>Kr · atomic number 36 · Bohr model</p>
+</div>
+
+<div class="legend">
+  <div><i style="background:var(--proton)"></i>Protons<b>36</b></div>
+  <div><i style="background:var(--neutron)"></i>Neutrons (Kr‑84)<b>48</b></div>
+  <hr>
+  <div><i style="background:var(--k)"></i>K shell<b>2</b></div>
+  <div><i style="background:var(--l)"></i>L shell<b>8</b></div>
+  <div><i style="background:var(--m)"></i>M shell<b>18</b></div>
+  <div><i style="background:var(--n)"></i>N shell<b>8</b></div>
+</div>
+
+<div class="hint">Drag to rotate · pinch or scroll to zoom</div>
+
+<div class="bar">
+  <button id="spin" aria-pressed="true">Auto‑rotate</button>
+  <button id="lab" aria-pressed="true">Labels</button>
+  <button id="reset">Reset view</button>
+  <label>Speed <input id="speed" type="range" min="0" max="3" step="0.1" value="1"></label>
+</div>
+
+<script>
+(function(){
+  var cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  var W, H, dpr;
+  function resize(){
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W*dpr; cv.height = H*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener('resize', resize); resize();
+
+  // ---- Atom data: krypton, 2-8-18-8 ----
+  var shells = [
+    {name:'K', n:2,  R:62,  tilt:0.35, yaw:0.0,  color:'#ffb454', speed:1.6},
+    {name:'L', n:8,  R:104, tilt:1.15, yaw:0.9,  color:'#6fe3c1', speed:1.05},
+    {name:'M', n:18, R:152, tilt:0.7,  yaw:2.1,  color:'#7aa8ff', speed:0.7},
+    {name:'N', n:8,  R:200, tilt:1.45, yaw:3.3,  color:'#e58cff', speed:0.5}
+  ];
+
+  // Nucleus: 36 protons + 48 neutrons packed in a sphere (seeded, so it looks the same every time)
+  var seed = 7;
+  function rnd(){ seed = (seed*16807) % 2147483647; return seed/2147483647; }
+  var nucleons = [], NR = 24;
+  for (var i=0;i<84;i++){
+    var u = rnd()*2-1, th = rnd()*Math.PI*2, r = NR*Math.cbrt(rnd());
+    var s = Math.sqrt(1-u*u);
+    nucleons.push({x:r*s*Math.cos(th), y:r*u, z:r*s*Math.sin(th), proton:false});
+  }
+  // mix: choose 36 of the 84 as protons, spread evenly
+  for (var p=0;p<36;p++){ nucleons[Math.floor(p*84/36)].proton = true; }
+
+  shells.forEach(function(sh){
+    sh.e = [];
+    for (var k=0;k<sh.n;k++) sh.e.push(k/sh.n*Math.PI*2);
+  });
+
+  // ---- View state ----
+  var DEF = {rx:-0.35, ry:0.5, zoom:1};
+  var rx = DEF.rx, ry = DEF.ry, zoom = DEF.zoom;
+  var auto = true, labels = true, speed = 1, t = 0;
+
+  function orbitPoint(sh, a){
+    var x = sh.R*Math.cos(a), y = 0, z = sh.R*Math.sin(a);
+    var c = Math.cos(sh.tilt), s = Math.sin(sh.tilt);
+    var y2 = y*c - z*s, z2 = y*s + z*c; y = y2; z = z2;
+    c = Math.cos(sh.yaw); s = Math.sin(sh.yaw);
+    var x2 = x*c + z*s; z2 = -x*s + z*c;
+    return [x2, y, z2];
+  }
+  function view(p){
+    var c = Math.cos(ry), s = Math.sin(ry);
+    var x = p[0]*c + p[2]*s, z = -p[0]*s + p[2]*c, y = p[1];
+    c = Math.cos(rx); s = Math.sin(rx);
+    var y2 = y*c - z*s, z2 = y*s + z*c;
+    var f = 900, k = f/(f + z2);
+    var base = Math.min(W, H) / 520 * zoom;
+    return {x: W/2 + x*k*base, y: H/2 + y2*k*base, z: z2, k: k*base};
+  }
+
+  function glow(x, y, r, col, core){
+    var g = ctx.createRadialGradient(x - r*0.3, y - r*0.3, r*0.1, x, y, r);
+    g.addColorStop(0, core || '#fff'); g.addColorStop(0.35, col); g.addColorStop(1, 'rgba(0,0,0,0.35)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+  }
+
+  function frame(){
+    if (auto) ry += 0.004*(speed>0?1:0);
+    t += 0.012*speed;
+    ctx.clearRect(0,0,W,H);
+
+    // background glow
+    var bg = ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*0.6);
+    bg.addColorStop(0,'#16213d'); bg.addColorStop(1,'#0c1220');
+    ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+
+    // orbit rings
+    shells.forEach(function(sh){
+      ctx.strokeStyle = sh.color; ctx.globalAlpha = 0.35; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (var i=0;i<=120;i++){
+        var q = view(orbitPoint(sh, i/120*Math.PI*2));
+        if (i) ctx.lineTo(q.x,q.y); else ctx.moveTo(q.x,q.y);
+      }
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+
+    // gather drawable items
+    var items = [];
+    nucleons.forEach(function(n){
+      var q = view([n.x,n.y,n.z]);
+      items.push({z:q.z, x:q.x, y:q.y, r:6.5*q.k, col:n.proton?'#ff5d5d':'#9aa7c7', core:n.proton?'#ffd0d0':'#e8eefc'});
+    });
+    shells.forEach(function(sh){
+      sh.e.forEach(function(a){
+        var q = view(orbitPoint(sh, a + t*sh.speed));
+        items.push({z:q.z, x:q.x, y:q.y, r:6*q.k, col:sh.color, core:'#fff', electron:true});
+      });
+    });
+    items.sort(function(a,b){ return b.z - a.z; });
+    items.forEach(function(it){
+      if (it.electron){
+        var h = ctx.createRadialGradient(it.x,it.y,0,it.x,it.y,it.r*3);
+        h.addColorStop(0, it.col+'88'); h.addColorStop(1, it.col+'00');
+        ctx.fillStyle = h; ctx.beginPath(); ctx.arc(it.x,it.y,it.r*3,0,6.2832); ctx.fill();
+      }
+      glow(it.x, it.y, Math.max(it.r,1.5), it.col, it.core);
+    });
+
+    // shell labels
+    if (labels){
+      ctx.font = '600 15px "Avenir Next","Trebuchet MS",system-ui,sans-serif';
+      ctx.textAlign = 'center';
+      shells.forEach(function(sh){
+        var q = view(orbitPoint(sh, 0.9));
+        ctx.fillStyle = sh.color;
+        ctx.fillText(sh.name + ' · ' + sh.n, q.x, q.y - 14*q.k - 6);
+      });
+      var nq = view([0,0,0]);
+      ctx.fillStyle = '#e8eefc'; ctx.font = '600 14px "Avenir Next","Trebuchet MS",system-ui,sans-serif';
+      ctx.fillText('36p · 48n', nq.x, nq.y + NR*nq.k*1.6 + 16);
+    }
+    requestAnimationFrame(frame);
+  }
+  frame();
+
+  // ---- Touch / mouse: drag to rotate, pinch / wheel to zoom ----
+  var ptrs = {}, lastDist = 0;
+  cv.addEventListener('pointerdown', function(e){
+    cv.setPointerCapture(e.pointerId);
+    ptrs[e.pointerId] = {x:e.clientX, y:e.clientY};
+    lastDist = 0;
+  });
+  cv.addEventListener('pointermove', function(e){
+    var p = ptrs[e.pointerId]; if (!p) return;
+    var ids = Object.keys(ptrs);
+    if (ids.length === 1){
+      ry += (e.clientX - p.x)*0.008;
+      rx += (e.clientY - p.y)*0.008;
+      rx = Math.max(-1.5, Math.min(1.5, rx));
+    }
+    p.x = e.clientX; p.y = e.clientY;
+    if (ids.length === 2){
+      var a = ptrs[ids[0]], b = ptrs[ids[1]];
+      var d = Math.hypot(a.x-b.x, a.y-b.y);
+      if (lastDist) zoom = Math.max(0.4, Math.min(3, zoom * d/lastDist));
+      lastDist = d;
+    }
+  });
+  function up(e){ delete ptrs[e.pointerId]; lastDist = 0; }
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', function(e){
+    e.preventDefault();
+    zoom = Math.max(0.4, Math.min(3, zoom * (e.deltaY < 0 ? 1.07 : 0.93)));
+  }, {passive:false});
+  ['gesturestart','gesturechange'].forEach(function(n){
+    document.addEventListener(n, function(e){ e.preventDefault(); });
+  });
+
+  // ---- Controls ----
+  function toggle(id, fn){
+    var b = document.getElementById(id);
+    b.addEventListener('click', function(){
+      var on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', on); fn(on);
+    });
+  }
+  toggle('spin', function(on){ auto = on; });
+  toggle('lab', function(on){ labels = on; });
+  document.getElementById('reset').addEventListener('click', function(){ rx = DEF.rx; ry = DEF.ry; zoom = DEF.zoom; });
+  document.getElementById('speed').addEventListener('input', function(e){ speed = parseFloat(e.target.value); });
+})();
+</script>
+</body>
+</html>
