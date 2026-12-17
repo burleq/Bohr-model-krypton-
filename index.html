@@ -2,247 +2,207 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Krypton Bohr Model</title>
-<meta name="claude:search" content="An interactive 3D Bohr model of the krypton atom. Drag to rotate, pinch or scroll to zoom, and toggle labels, auto-rotation and electron speed. Shows a nucleus of 36 protons and 48 neutrons with electrons orbiting in shells of 2, 8, 18 and 8 on a dark blue background. Also known as an atom model or electron shell diagram.">
-
+<title>3D Bohr Model Explorer</title>
+<meta name="claude:search" content="An interactive 3D Bohr model explorer for all 118 elements of the periodic table. Search by name, symbol or atomic number, then drag to rotate and pinch or scroll to zoom. Shows protons, neutrons, electrons and electrons per shell for each atom on a dark blue background. Also known as an atom model or electron shell diagram.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <style>
-  :root{
-    --bg:#0c1220; --ink:#e8eefc; --dim:#8b98b8; --line:#26324f;
-    --k:#ffb454; --l:#6fe3c1; --m:#7aa8ff; --n:#e58cff;
-    --proton:#ff5d5d; --neutron:#9aa7c7;
-  }
+  :root{--bg:#0c1220;--ink:#e8eefc;--dim:#8b98b8;--line:#26324f;--panel:rgba(18,26,46,.88)}
   *{box-sizing:border-box}
-  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);
-    font-family:"Avenir Next","Trebuchet MS",system-ui,sans-serif;overflow:hidden;
-    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:"Avenir Next","Trebuchet MS",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
   canvas:active{cursor:grabbing}
-  .title{position:fixed;left:max(20px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));pointer-events:none}
-  .title h1{margin:0;font-size:clamp(28px,5vw,44px);font-weight:600;letter-spacing:.01em}
+  .title{position:fixed;left:max(20px,env(safe-area-inset-left));top:calc(max(14px,env(safe-area-inset-top)) + 54px);pointer-events:none}
+  .title h1{margin:0;font-size:clamp(28px,5vw,44px);font-weight:600}
   .title p{margin:4px 0 0;color:var(--dim);font-size:clamp(13px,1.8vw,16px)}
-  .legend{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));
-    background:rgba(18,26,46,.8);border:1px solid var(--line);border-radius:14px;padding:12px 14px;
-    font-size:14px;line-height:1.7;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .search{position:fixed;left:50%;transform:translateX(-50%);top:max(12px,env(safe-area-inset-top));width:min(420px,calc(100vw - 24px));z-index:5}
+  .search input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:11px 18px;-webkit-user-select:text;user-select:text;-webkit-appearance:none}
+  .search input::placeholder{color:var(--dim)}
+  #res{margin-top:6px;background:#141d36;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:none}
+  #res button{display:flex;width:100%;border:0;border-radius:0;background:none;text-align:left;gap:10px;padding:10px 16px;font-size:15px}
+  #res button:hover,#res button.on{background:#223157}
+  #res span{color:var(--dim);margin-left:auto}
+  .legend{position:fixed;right:max(16px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 54px);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.7;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .legend div{display:flex;align-items:center;gap:8px;white-space:nowrap}
   .legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
   .legend b{margin-left:auto;padding-left:14px;font-variant-numeric:tabular-nums}
   .legend hr{border:0;border-top:1px solid var(--line);margin:6px 0}
-  .bar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));
-    display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;
-    background:rgba(18,26,46,.85);border:1px solid var(--line);border-radius:999px;padding:8px 12px;
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);max-width:calc(100vw - 24px)}
-  button{font:inherit;font-size:14px;color:var(--ink);background:#1a2644;border:1px solid var(--line);
-    border-radius:999px;padding:9px 16px;min-height:40px;cursor:pointer}
+  .legend small{display:block;color:var(--dim);font-size:11px;line-height:1.3;max-width:190px;white-space:normal;margin-top:4px}
+  .bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 22px);display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);max-width:calc(100vw - 24px)}
+  button{font:inherit;font-size:14px;color:var(--ink);background:#1a2644;border:1px solid var(--line);border-radius:999px;padding:9px 16px;min-height:40px;cursor:pointer}
   button[aria-pressed="true"]{background:#2d4a8a;border-color:#4d78d6}
   button:focus-visible,input:focus-visible{outline:2px solid #7aa8ff;outline-offset:2px}
   label{font-size:13px;color:var(--dim);display:flex;align-items:center;gap:8px}
-  input[type=range]{width:110px;accent-color:#7aa8ff}
-  .hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 66px);
-    color:var(--dim);font-size:13px;pointer-events:none;text-align:center;padding:0 12px}
-  @media (max-width:640px){.legend{top:auto;bottom:150px;right:12px;font-size:12px;padding:8px 10px}.hint{display:none}}
+  input[type=range]{width:100px;accent-color:#7aa8ff}
+  #grid{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 84px);width:min(640px,calc(100vw - 24px));max-height:52vh;overflow:auto;display:none;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;background:#141d36;border:1px solid var(--line);border-radius:14px;padding:10px;z-index:4}
+  #grid button{padding:4px 0;min-height:46px;border-radius:10px;font-size:15px;line-height:1.1}
+  #grid button small{display:block;font-size:10px;color:var(--dim)}
+  #grid button.cur{background:#2d4a8a;border-color:#4d78d6}
+  .foot{position:fixed;left:0;right:0;bottom:max(5px,env(safe-area-inset-bottom));text-align:center;font-size:11px;color:var(--dim);pointer-events:none}
+  @media (max-width:700px){.legend{top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 130px);right:10px;font-size:12px;padding:8px 10px}.legend small{display:none}}
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="Interactive 3D Bohr model of krypton"></canvas>
+<canvas id="c" aria-label="Interactive 3D Bohr model"></canvas>
 
-<div class="title">
-  <h1>Krypton</h1>
-  <p>Kr · atomic number 36 · Bohr model</p>
+<div class="search">
+  <input id="q" type="search" placeholder="Search any element: name, symbol or number" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+  <div id="res"></div>
 </div>
 
-<div class="legend">
-  <div><i style="background:var(--proton)"></i>Protons<b>36</b></div>
-  <div><i style="background:var(--neutron)"></i>Neutrons (Kr‑84)<b>48</b></div>
-  <hr>
-  <div><i style="background:var(--k)"></i>K shell<b>2</b></div>
-  <div><i style="background:var(--l)"></i>L shell<b>8</b></div>
-  <div><i style="background:var(--m)"></i>M shell<b>18</b></div>
-  <div><i style="background:var(--n)"></i>N shell<b>8</b></div>
-</div>
-
-<div class="hint">Drag to rotate · pinch or scroll to zoom</div>
+<div class="title"><h1 id="nm"></h1><p id="sub"></p></div>
+<div class="legend" id="leg"></div>
+<div id="grid"></div>
 
 <div class="bar">
-  <button id="spin" aria-pressed="true">Auto‑rotate</button>
+  <button id="prev" aria-label="Previous element">&#8249;</button>
+  <button id="next" aria-label="Next element">&#8250;</button>
+  <button id="all">All elements</button>
+  <button id="spin" aria-pressed="true">Auto-rotate</button>
   <button id="lab" aria-pressed="true">Labels</button>
   <button id="reset">Reset view</button>
   <label>Speed <input id="speed" type="range" min="0" max="3" step="0.1" value="1"></label>
 </div>
+<div class="foot">made by Quinton Burleson</div>
 
 <script>
 (function(){
-  var cv = document.getElementById('c'), ctx = cv.getContext('2d');
-  var W, H, dpr;
-  function resize(){
-    dpr = Math.min(window.devicePixelRatio || 1, 3);
-    W = window.innerWidth; H = window.innerHeight;
-    cv.width = W*dpr; cv.height = H*dpr;
-    ctx.setTransform(dpr,0,0,dpr,0,0);
+  // symbol,name,mass number (most common or longest-lived isotope),electrons per shell
+  var RAW="H,Hydrogen,1,1;He,Helium,4,2;Li,Lithium,7,2.1;Be,Beryllium,9,2.2;B,Boron,11,2.3;C,Carbon,12,2.4;N,Nitrogen,14,2.5;O,Oxygen,16,2.6;F,Fluorine,19,2.7;Ne,Neon,20,2.8;"+
+  "Na,Sodium,23,2.8.1;Mg,Magnesium,24,2.8.2;Al,Aluminium,27,2.8.3;Si,Silicon,28,2.8.4;P,Phosphorus,31,2.8.5;S,Sulfur,32,2.8.6;Cl,Chlorine,35,2.8.7;Ar,Argon,40,2.8.8;"+
+  "K,Potassium,39,2.8.8.1;Ca,Calcium,40,2.8.8.2;Sc,Scandium,45,2.8.9.2;Ti,Titanium,48,2.8.10.2;V,Vanadium,51,2.8.11.2;Cr,Chromium,52,2.8.13.1;Mn,Manganese,55,2.8.13.2;Fe,Iron,56,2.8.14.2;Co,Cobalt,59,2.8.15.2;Ni,Nickel,58,2.8.16.2;Cu,Copper,63,2.8.18.1;Zn,Zinc,64,2.8.18.2;"+
+  "Ga,Gallium,69,2.8.18.3;Ge,Germanium,74,2.8.18.4;As,Arsenic,75,2.8.18.5;Se,Selenium,80,2.8.18.6;Br,Bromine,79,2.8.18.7;Kr,Krypton,84,2.8.18.8;"+
+  "Rb,Rubidium,85,2.8.18.8.1;Sr,Strontium,88,2.8.18.8.2;Y,Yttrium,89,2.8.18.9.2;Zr,Zirconium,90,2.8.18.10.2;Nb,Niobium,93,2.8.18.12.1;Mo,Molybdenum,98,2.8.18.13.1;Tc,Technetium,98,2.8.18.13.2;Ru,Ruthenium,102,2.8.18.15.1;Rh,Rhodium,103,2.8.18.16.1;Pd,Palladium,106,2.8.18.18;Ag,Silver,107,2.8.18.18.1;Cd,Cadmium,114,2.8.18.18.2;"+
+  "In,Indium,115,2.8.18.18.3;Sn,Tin,120,2.8.18.18.4;Sb,Antimony,121,2.8.18.18.5;Te,Tellurium,130,2.8.18.18.6;I,Iodine,127,2.8.18.18.7;Xe,Xenon,132,2.8.18.18.8;"+
+  "Cs,Cesium,133,2.8.18.18.8.1;Ba,Barium,138,2.8.18.18.8.2;La,Lanthanum,139,2.8.18.18.9.2;Ce,Cerium,140,2.8.18.19.9.2;Pr,Praseodymium,141,2.8.18.21.8.2;Nd,Neodymium,142,2.8.18.22.8.2;Pm,Promethium,145,2.8.18.23.8.2;Sm,Samarium,152,2.8.18.24.8.2;Eu,Europium,153,2.8.18.25.8.2;Gd,Gadolinium,158,2.8.18.25.9.2;Tb,Terbium,159,2.8.18.27.8.2;Dy,Dysprosium,164,2.8.18.28.8.2;Ho,Holmium,165,2.8.18.29.8.2;Er,Erbium,166,2.8.18.30.8.2;Tm,Thulium,169,2.8.18.31.8.2;Yb,Ytterbium,174,2.8.18.32.8.2;"+
+  "Lu,Lutetium,175,2.8.18.32.9.2;Hf,Hafnium,180,2.8.18.32.10.2;Ta,Tantalum,181,2.8.18.32.11.2;W,Tungsten,184,2.8.18.32.12.2;Re,Rhenium,187,2.8.18.32.13.2;Os,Osmium,192,2.8.18.32.14.2;Ir,Iridium,193,2.8.18.32.15.2;Pt,Platinum,195,2.8.18.32.17.1;Au,Gold,197,2.8.18.32.18.1;Hg,Mercury,202,2.8.18.32.18.2;"+
+  "Tl,Thallium,205,2.8.18.32.18.3;Pb,Lead,208,2.8.18.32.18.4;Bi,Bismuth,209,2.8.18.32.18.5;Po,Polonium,209,2.8.18.32.18.6;At,Astatine,210,2.8.18.32.18.7;Rn,Radon,222,2.8.18.32.18.8;"+
+  "Fr,Francium,223,2.8.18.32.18.8.1;Ra,Radium,226,2.8.18.32.18.8.2;Ac,Actinium,227,2.8.18.32.18.9.2;Th,Thorium,232,2.8.18.32.18.10.2;Pa,Protactinium,231,2.8.18.32.20.9.2;U,Uranium,238,2.8.18.32.21.9.2;Np,Neptunium,237,2.8.18.32.22.9.2;Pu,Plutonium,244,2.8.18.32.24.8.2;Am,Americium,243,2.8.18.32.25.8.2;Cm,Curium,247,2.8.18.32.25.9.2;Bk,Berkelium,247,2.8.18.32.27.8.2;Cf,Californium,251,2.8.18.32.28.8.2;Es,Einsteinium,252,2.8.18.32.29.8.2;Fm,Fermium,257,2.8.18.32.30.8.2;Md,Mendelevium,258,2.8.18.32.31.8.2;No,Nobelium,259,2.8.18.32.32.8.2;"+
+  "Lr,Lawrencium,266,2.8.18.32.32.8.3;Rf,Rutherfordium,267,2.8.18.32.32.10.2;Db,Dubnium,268,2.8.18.32.32.11.2;Sg,Seaborgium,269,2.8.18.32.32.12.2;Bh,Bohrium,270,2.8.18.32.32.13.2;Hs,Hassium,269,2.8.18.32.32.14.2;Mt,Meitnerium,278,2.8.18.32.32.15.2;Ds,Darmstadtium,281,2.8.18.32.32.17.1;Rg,Roentgenium,282,2.8.18.32.32.18.1;Cn,Copernicium,285,2.8.18.32.32.18.2;Nh,Nihonium,286,2.8.18.32.32.18.3;Fl,Flerovium,289,2.8.18.32.32.18.4;Mc,Moscovium,290,2.8.18.32.32.18.5;Lv,Livermorium,293,2.8.18.32.32.18.6;Ts,Tennessine,294,2.8.18.32.32.18.7;Og,Oganesson,294,2.8.18.32.32.18.8";
+  var EL=RAW.split(';').map(function(s,i){var p=s.split(',');return {z:i+1,sym:p[0],name:p[1],a:+p[2],sh:p[3].split('.').map(Number)};});
+  var NAMES='KLMNOPQ', COLS=['#ffb454','#6fe3c1','#7aa8ff','#e58cff','#ff8fa3','#c6e86b','#ff9a5c'];
+  var TILT=[0.35,1.15,0.7,1.45,0.25,1.0,0.55], YAW=[0,0.9,2.1,3.3,4.2,5.0,5.8];
+
+  var cv=document.getElementById('c'), ctx=cv.getContext('2d'), W,H,dpr;
+  function resize(){dpr=Math.min(window.devicePixelRatio||1,3);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);}
+  addEventListener('resize',resize);resize();
+
+  var atom, seed;
+  function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+  function build(el){
+    var A=el.a, Z=el.z, N=A-Z, nr=A<=20?6.5:A<=60?5.5:A<=150?4.8:4.2;
+    var NR=nr*1.5*Math.cbrt(A); seed=7+Z;
+    var nuc=[]; for(var i=0;i<A;i++){var u=rnd()*2-1,th=rnd()*6.2832,r=NR*Math.cbrt(rnd()),s=Math.sqrt(1-u*u);nuc.push({x:r*s*Math.cos(th),y:r*u,z:r*s*Math.sin(th),p:false});}
+    for(var p=0;p<Z;p++)nuc[Math.floor(p*A/Z)].p=true;
+    var n=el.sh.length, Rin=NR+34, step=n>1?Math.min(62,(300-Rin)/(n-1)):0;
+    var shells=el.sh.map(function(cnt,i){
+      var e=[];for(var k=0;k<cnt;k++)e.push(k/cnt*6.2832+i*0.4);
+      return {name:NAMES[i],n:cnt,R:Rin+(n>1?i*step:20),tilt:TILT[i],yaw:YAW[i],color:COLS[i],speed:1.6*Math.pow(0.68,i),e:e};
+    });
+    atom={el:el,N:N,nuc:nuc,nr:nr,NR:NR,shells:shells,Rmax:shells[n-1].R};
   }
-  window.addEventListener('resize', resize); resize();
 
-  // ---- Atom data: krypton, 2-8-18-8 ----
-  var shells = [
-    {name:'K', n:2,  R:62,  tilt:0.35, yaw:0.0,  color:'#ffb454', speed:1.6},
-    {name:'L', n:8,  R:104, tilt:1.15, yaw:0.9,  color:'#6fe3c1', speed:1.05},
-    {name:'M', n:18, R:152, tilt:0.7,  yaw:2.1,  color:'#7aa8ff', speed:0.7},
-    {name:'N', n:8,  R:200, tilt:1.45, yaw:3.3,  color:'#e58cff', speed:0.5}
-  ];
+  var DEF={rx:-0.35,ry:0.5,zoom:1}, rx=DEF.rx, ry=DEF.ry, zoom=1, auto=true, labels=true, speed=1, t=0, idx=35;
 
-  // Nucleus: 36 protons + 48 neutrons packed in a sphere (seeded, so it looks the same every time)
-  var seed = 7;
-  function rnd(){ seed = (seed*16807) % 2147483647; return seed/2147483647; }
-  var nucleons = [], NR = 24;
-  for (var i=0;i<84;i++){
-    var u = rnd()*2-1, th = rnd()*Math.PI*2, r = NR*Math.cbrt(rnd());
-    var s = Math.sqrt(1-u*u);
-    nucleons.push({x:r*s*Math.cos(th), y:r*u, z:r*s*Math.sin(th), proton:false});
-  }
-  // mix: choose 36 of the 84 as protons, spread evenly
-  for (var p=0;p<36;p++){ nucleons[Math.floor(p*84/36)].proton = true; }
-
-  shells.forEach(function(sh){
-    sh.e = [];
-    for (var k=0;k<sh.n;k++) sh.e.push(k/sh.n*Math.PI*2);
-  });
-
-  // ---- View state ----
-  var DEF = {rx:-0.35, ry:0.5, zoom:1};
-  var rx = DEF.rx, ry = DEF.ry, zoom = DEF.zoom;
-  var auto = true, labels = true, speed = 1, t = 0;
-
-  function orbitPoint(sh, a){
-    var x = sh.R*Math.cos(a), y = 0, z = sh.R*Math.sin(a);
-    var c = Math.cos(sh.tilt), s = Math.sin(sh.tilt);
-    var y2 = y*c - z*s, z2 = y*s + z*c; y = y2; z = z2;
-    c = Math.cos(sh.yaw); s = Math.sin(sh.yaw);
-    var x2 = x*c + z*s; z2 = -x*s + z*c;
-    return [x2, y, z2];
+  function orbitPoint(sh,a){
+    var x=sh.R*Math.cos(a),y=0,z=sh.R*Math.sin(a),c=Math.cos(sh.tilt),s=Math.sin(sh.tilt);
+    var y2=y*c-z*s,z2=y*s+z*c;y=y2;z=z2;c=Math.cos(sh.yaw);s=Math.sin(sh.yaw);
+    return [x*c+z*s,y,-x*s+z*c];
   }
   function view(p){
-    var c = Math.cos(ry), s = Math.sin(ry);
-    var x = p[0]*c + p[2]*s, z = -p[0]*s + p[2]*c, y = p[1];
-    c = Math.cos(rx); s = Math.sin(rx);
-    var y2 = y*c - z*s, z2 = y*s + z*c;
-    var f = 900, k = f/(f + z2);
-    var base = Math.min(W, H) / 520 * zoom;
-    return {x: W/2 + x*k*base, y: H/2 + y2*k*base, z: z2, k: k*base};
+    var c=Math.cos(ry),s=Math.sin(ry),x=p[0]*c+p[2]*s,z=-p[0]*s+p[2]*c,y=p[1];
+    c=Math.cos(rx);s=Math.sin(rx);var y2=y*c-z*s,z2=y*s+z*c,f=900,k=f/(f+z2);
+    var base=Math.min(W,H)/(2*Math.max(atom.Rmax+40,220))*zoom;
+    return {x:W/2+x*k*base,y:H/2+y2*k*base,z:z2,k:k*base};
   }
-
-  function glow(x, y, r, col, core){
-    var g = ctx.createRadialGradient(x - r*0.3, y - r*0.3, r*0.1, x, y, r);
-    g.addColorStop(0, core || '#fff'); g.addColorStop(0.35, col); g.addColorStop(1, 'rgba(0,0,0,0.35)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+  function ball(x,y,r,col,core){
+    var g=ctx.createRadialGradient(x-r*0.3,y-r*0.3,r*0.1,x,y,r);
+    g.addColorStop(0,core);g.addColorStop(0.35,col);g.addColorStop(1,'rgba(0,0,0,0.35)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fill();
   }
 
   function frame(){
-    if (auto) ry += 0.004*(speed>0?1:0);
-    t += 0.012*speed;
-    ctx.clearRect(0,0,W,H);
-
-    // background glow
-    var bg = ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*0.6);
-    bg.addColorStop(0,'#16213d'); bg.addColorStop(1,'#0c1220');
-    ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
-
-    // orbit rings
-    shells.forEach(function(sh){
-      ctx.strokeStyle = sh.color; ctx.globalAlpha = 0.35; ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      for (var i=0;i<=120;i++){
-        var q = view(orbitPoint(sh, i/120*Math.PI*2));
-        if (i) ctx.lineTo(q.x,q.y); else ctx.moveTo(q.x,q.y);
-      }
+    if(auto)ry+=0.004; t+=0.012*speed;
+    var bg=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*0.6);
+    bg.addColorStop(0,'#16213d');bg.addColorStop(1,'#0c1220');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+    atom.shells.forEach(function(sh){
+      ctx.strokeStyle=sh.color;ctx.globalAlpha=0.35;ctx.lineWidth=1.2;ctx.beginPath();
+      for(var i=0;i<=120;i++){var q=view(orbitPoint(sh,i/120*6.2832));if(i)ctx.lineTo(q.x,q.y);else ctx.moveTo(q.x,q.y);}
       ctx.stroke();
     });
-    ctx.globalAlpha = 1;
-
-    // gather drawable items
-    var items = [];
-    nucleons.forEach(function(n){
-      var q = view([n.x,n.y,n.z]);
-      items.push({z:q.z, x:q.x, y:q.y, r:6.5*q.k, col:n.proton?'#ff5d5d':'#9aa7c7', core:n.proton?'#ffd0d0':'#e8eefc'});
-    });
-    shells.forEach(function(sh){
-      sh.e.forEach(function(a){
-        var q = view(orbitPoint(sh, a + t*sh.speed));
-        items.push({z:q.z, x:q.x, y:q.y, r:6*q.k, col:sh.color, core:'#fff', electron:true});
-      });
-    });
-    items.sort(function(a,b){ return b.z - a.z; });
+    ctx.globalAlpha=1;
+    var items=[];
+    atom.nuc.forEach(function(n){var q=view([n.x,n.y,n.z]);items.push({z:q.z,x:q.x,y:q.y,r:atom.nr*q.k,c:n.p?'#ff5d5d':'#9aa7c7',h:n.p?'#ffd0d0':'#e8eefc'});});
+    atom.shells.forEach(function(sh){sh.e.forEach(function(a){var q=view(orbitPoint(sh,a+t*sh.speed));items.push({z:q.z,x:q.x,y:q.y,r:6*q.k,c:sh.color,h:'#fff',e:1});});});
+    items.sort(function(a,b){return b.z-a.z;});
     items.forEach(function(it){
-      if (it.electron){
-        var h = ctx.createRadialGradient(it.x,it.y,0,it.x,it.y,it.r*3);
-        h.addColorStop(0, it.col+'88'); h.addColorStop(1, it.col+'00');
-        ctx.fillStyle = h; ctx.beginPath(); ctx.arc(it.x,it.y,it.r*3,0,6.2832); ctx.fill();
-      }
-      glow(it.x, it.y, Math.max(it.r,1.5), it.col, it.core);
+      if(it.e){var h=ctx.createRadialGradient(it.x,it.y,0,it.x,it.y,it.r*3);h.addColorStop(0,it.c+'88');h.addColorStop(1,it.c+'00');ctx.fillStyle=h;ctx.beginPath();ctx.arc(it.x,it.y,it.r*3,0,6.2832);ctx.fill();}
+      ball(it.x,it.y,Math.max(it.r,1.5),it.c,it.h);
     });
-
-    // shell labels
-    if (labels){
-      ctx.font = '600 15px "Avenir Next","Trebuchet MS",system-ui,sans-serif';
-      ctx.textAlign = 'center';
-      shells.forEach(function(sh){
-        var q = view(orbitPoint(sh, 0.9));
-        ctx.fillStyle = sh.color;
-        ctx.fillText(sh.name + ' · ' + sh.n, q.x, q.y - 14*q.k - 6);
-      });
-      var nq = view([0,0,0]);
-      ctx.fillStyle = '#e8eefc'; ctx.font = '600 14px "Avenir Next","Trebuchet MS",system-ui,sans-serif';
-      ctx.fillText('36p · 48n', nq.x, nq.y + NR*nq.k*1.6 + 16);
+    if(labels){
+      ctx.textAlign='center';ctx.font='600 14px "Avenir Next","Trebuchet MS",system-ui,sans-serif';
+      atom.shells.forEach(function(sh){var q=view(orbitPoint(sh,0.9));ctx.fillStyle=sh.color;ctx.fillText(sh.name+' · '+sh.n,q.x,q.y-14*q.k-6);});
+      var nq=view([0,0,0]);ctx.fillStyle='#e8eefc';
+      ctx.fillText(atom.el.z+'p · '+atom.N+'n',nq.x,nq.y+atom.NR*nq.k+22);
     }
     requestAnimationFrame(frame);
   }
-  frame();
 
-  // ---- Touch / mouse: drag to rotate, pinch / wheel to zoom ----
-  var ptrs = {}, lastDist = 0;
-  cv.addEventListener('pointerdown', function(e){
-    cv.setPointerCapture(e.pointerId);
-    ptrs[e.pointerId] = {x:e.clientX, y:e.clientY};
-    lastDist = 0;
-  });
-  cv.addEventListener('pointermove', function(e){
-    var p = ptrs[e.pointerId]; if (!p) return;
-    var ids = Object.keys(ptrs);
-    if (ids.length === 1){
-      ry += (e.clientX - p.x)*0.008;
-      rx += (e.clientY - p.y)*0.008;
-      rx = Math.max(-1.5, Math.min(1.5, rx));
-    }
-    p.x = e.clientX; p.y = e.clientY;
-    if (ids.length === 2){
-      var a = ptrs[ids[0]], b = ptrs[ids[1]];
-      var d = Math.hypot(a.x-b.x, a.y-b.y);
-      if (lastDist) zoom = Math.max(0.4, Math.min(3, zoom * d/lastDist));
-      lastDist = d;
-    }
-  });
-  function up(e){ delete ptrs[e.pointerId]; lastDist = 0; }
-  cv.addEventListener('pointerup', up);
-  cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', function(e){
-    e.preventDefault();
-    zoom = Math.max(0.4, Math.min(3, zoom * (e.deltaY < 0 ? 1.07 : 0.93)));
-  }, {passive:false});
-  ['gesturestart','gesturechange'].forEach(function(n){
-    document.addEventListener(n, function(e){ e.preventDefault(); });
-  });
-
-  // ---- Controls ----
-  function toggle(id, fn){
-    var b = document.getElementById(id);
-    b.addEventListener('click', function(){
-      var on = b.getAttribute('aria-pressed') !== 'true';
-      b.setAttribute('aria-pressed', on); fn(on);
-    });
+  function $(id){return document.getElementById(id);}
+  function select(i){
+    idx=(i+EL.length)%EL.length;var el=EL[idx];build(el);
+    $('nm').textContent=el.name;$('sub').textContent=el.sym+' · atomic number '+el.z+' · mass number '+el.a;
+    var h='<div><i style="background:#ff5d5d"></i>Protons<b>'+el.z+'</b></div><div><i style="background:#9aa7c7"></i>Neutrons<b>'+atom.N+'</b></div><div><i style="background:#fff"></i>Electrons<b>'+el.z+'</b></div><hr>';
+    atom.shells.forEach(function(s){h+='<div><i style="background:'+s.color+'"></i>'+s.name+' shell<b>'+s.n+'</b></div>';});
+    h+='<small>Neutrons are for the most common or longest-lived isotope ('+el.sym+'-'+el.a+').</small>';
+    $('leg').innerHTML=h;
+    [].forEach.call($('grid').children,function(b,j){b.className=j===idx?'cur':'';});
   }
-  toggle('spin', function(on){ auto = on; });
-  toggle('lab', function(on){ labels = on; });
-  document.getElementById('reset').addEventListener('click', function(){ rx = DEF.rx; ry = DEF.ry; zoom = DEF.zoom; });
-  document.getElementById('speed').addEventListener('input', function(e){ speed = parseFloat(e.target.value); });
+
+  // grid of all elements
+  EL.forEach(function(el,i){var b=document.createElement('button');b.innerHTML='<small>'+el.z+'</small>'+el.sym;b.title=el.name;b.onclick=function(){select(i);$('grid').style.display='none';};$('grid').appendChild(b);});
+  $('all').onclick=function(){var g=$('grid');g.style.display=g.style.display==='grid'?'none':'grid';};
+  $('prev').onclick=function(){select(idx-1);};$('next').onclick=function(){select(idx+1);};
+
+  // search
+  var q=$('q'),res=$('res'),hits=[];
+  function search(){
+    var s=q.value.trim().toLowerCase();hits=[];
+    if(s){EL.forEach(function(el){
+      var nm=el.name.toLowerCase(),sy=el.sym.toLowerCase(),sc=0;
+      if(s===sy||s===String(el.z)||s===nm)sc=100;else if(nm.indexOf(s)===0)sc=80;else if(sy.indexOf(s)===0)sc=60;else if(String(el.z).indexOf(s)===0&&/^\d+$/.test(s))sc=50;else if(nm.indexOf(s)>0)sc=30;
+      if(sc)hits.push({el:el,sc:sc});
+    });hits.sort(function(a,b){return b.sc-a.sc||a.el.z-b.el.z;});hits=hits.slice(0,8);}
+    res.innerHTML='';
+    hits.forEach(function(h){var b=document.createElement('button');b.innerHTML=h.el.name+'<span>'+h.el.sym+' · '+h.el.z+'</span>';b.onclick=function(){go(h.el);};res.appendChild(b);});
+    res.style.display=hits.length?'block':'none';
+    if(res.firstChild)res.firstChild.className='on';
+  }
+  function go(el){select(el.z-1);q.value='';res.style.display='none';q.blur();}
+  q.addEventListener('input',search);
+  q.addEventListener('keydown',function(e){if(e.key==='Enter'&&hits.length)go(hits[0].el);if(e.key==='Escape'){q.value='';search();q.blur();}});
+  q.addEventListener('blur',function(){setTimeout(function(){res.style.display='none';},200);});
+  addEventListener('keydown',function(e){if(document.activeElement===q)return;if(e.key==='ArrowRight')select(idx+1);if(e.key==='ArrowLeft')select(idx-1);});
+
+  // drag / pinch / wheel
+  var ptrs={},last=0;
+  cv.addEventListener('pointerdown',function(e){cv.setPointerCapture(e.pointerId);ptrs[e.pointerId]={x:e.clientX,y:e.clientY};last=0;$('grid').style.display='none';});
+  cv.addEventListener('pointermove',function(e){
+    var p=ptrs[e.pointerId];if(!p)return;var ids=Object.keys(ptrs);
+    if(ids.length===1){ry+=(e.clientX-p.x)*0.008;rx=Math.max(-1.5,Math.min(1.5,rx+(e.clientY-p.y)*0.008));}
+    p.x=e.clientX;p.y=e.clientY;
+    if(ids.length===2){var a=ptrs[ids[0]],b=ptrs[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y);if(last)zoom=Math.max(0.4,Math.min(3,zoom*d/last));last=d;}
+  });
+  function up(e){delete ptrs[e.pointerId];last=0;}
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',function(e){e.preventDefault();zoom=Math.max(0.4,Math.min(3,zoom*(e.deltaY<0?1.07:0.93)));},{passive:false});
+  ['gesturestart','gesturechange'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault();});});
+
+  function tog(id,fn){var b=$(id);b.onclick=function(){var on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);fn(on);};}
+  tog('spin',function(o){auto=o;});tog('lab',function(o){labels=o;});
+  $('reset').onclick=function(){rx=DEF.rx;ry=DEF.ry;zoom=1;};
+  $('speed').oninput=function(e){speed=parseFloat(e.target.value);};
+
+  select(35);frame();
 })();
 </script>
 </body>
